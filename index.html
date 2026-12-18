@@ -1,177 +1,189 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0f1014">
-    <title>Meu Player TV</title>
-    <script src="https://jsdelivr.net"></script>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: #0f1014; color: #ffffff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-        
-        /* Player de Vídeo */
-        #player-container { width: 100%; background: #000; position: relative; aspect-ratio: 16/9; max-height: 45vh; flex-shrink: 0; }
-        video { width: 100%; height: 100%; object-fit: contain; }
-        #status-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #aaa; font-size: 14px; text-align: center; pointer-events: none; }
-
-        /* Controles de Lista */
-        #controls { padding: 12px; background: #181920; border-bottom: 1px solid #2a2c38; display: flex; flex-direction: column; gap: 8px; }
-        .input-group { display: flex; gap: 8px; }
-        input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #333; background: #22242e; color: #fff; font-size: 14px; outline: none; }
-        button { padding: 10px 16px; border-radius: 8px; border: none; background: #e50914; color: white; font-weight: bold; font-size: 14px; cursor: pointer; }
-        button:active { opacity: 0.8; }
-
-        /* Lista de Canais */
-        #channel-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-        .channel-item { display: flex; align-items: center; gap: 12px; padding: 10px; background: #181920; border-radius: 10px; cursor: pointer; transition: 0.2s; }
-        .channel-item:active, .channel-item.active { background: #2b2d3c; border-left: 4px solid #e50914; }
-        .channel-logo { width: 40px; height: 40px; border-radius: 6px; object-fit: contain; background: #0f1014; flex-shrink: 0; }
-        .channel-info { flex: 1; overflow: hidden; }
-        .channel-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .channel-group { font-size: 12px; color: #888; margin-top: 2px; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f1014">
+  <title>Meu Player TV</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background-color: #0f1014; color: #ffffff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    #player-container { width: 100%; background: #000; position: relative; aspect-ratio: 16/9; flex-shrink: 0; }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    #status-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.75); padding: 8px 14px; border-radius: 8px; font-size: 13px; text-align: center; pointer-events: none; }
+    #controls { padding: 12px; background: #181a20; border-bottom: 1px solid #2a2d37; flex-shrink: 0; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .tab-btn { flex: 1; padding: 8px; border: none; border-radius: 6px; background: #262932; color: #aaa; font-weight: 600; font-size: 13px; }
+    .tab-btn.active { background: #e50914; color: #fff; }
+    .panel { display: none; flex-direction: column; gap: 8px; }
+    .panel.active { display: flex; }
+    input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #333; background: #0f1014; color: #fff; font-size: 14px; }
+    .btn-load { width: 100%; padding: 11px; border: none; border-radius: 6px; background: #e50914; color: #fff; font-weight: bold; font-size: 14px; }
+    #search-box { margin-top: 8px; display: none; }
+    #channel-list { flex: 1; overflow-y: auto; padding: 8px 12px; }
+    .channel-item { padding: 12px; background: #181a20; margin-bottom: 8px; border-radius: 8px; display: flex; align-items: center; gap: 10px; border: 1px solid #252830; }
+    .channel-item:active { background: #2a2d37; }
+    .channel-logo { width: 36px; height: 36px; border-radius: 6px; object-fit: contain; background: #0f1014; flex-shrink: 0; }
+    .channel-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
 </head>
 <body>
+  <div id="player-container">
+    <video id="video" controls playsinline></video>
+    <div id="status-msg">Adicione sua lista M3U ou Xtream abaixo</div>
+  </div>
 
-    <div id="player-container">
-        <video id="video" controls playsinline></video>
-        <div id="status-msg">Cole sua lista M3U abaixo para começar</div>
+  <div id="controls">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('m3u')">Link M3U</button>
+      <button class="tab-btn" onclick="switchTab('xtream')">Xtream Codes</button>
     </div>
 
-    <div id="controls">
-        <div class="input-group">
-            <input type="url" id="m3u-url" placeholder="Cole o link da lista M3U aqui...">
-            <button onclick="loadM3U()">Carregar</button>
-        </div>
-        <input type="text" id="search" placeholder="🔍 Buscar canal..." oninput="filterChannels()">
+    <div id="panel-m3u" class="panel active">
+      <input type="url" id="m3u-url" placeholder="Cole seu link M3U aqui (http://...)">
+      <button class="btn-load" onclick="loadM3U()">Carregar Lista M3U</button>
     </div>
 
-    <div id="channel-list"></div>
+    <div id="panel-xtream" class="panel">
+      <input type="url" id="xt-host" placeholder="URL do Servidor (ex: http://servidor.com:80)">
+      <input type="text" id="xt-user" placeholder="Usuário">
+      <input type="password" id="xt-pass" placeholder="Senha">
+      <button class="btn-load" onclick="loadXtream()">Entrar com Xtream</button>
+    </div>
 
-    <script>
-        let allChannels = [];
-        const video = document.getElementById('video');
-        const statusMsg = document.getElementById('status-msg');
-        let hls = null;
+    <input type="text" id="search-box" placeholder="Buscar canal, filme ou série..." oninput="filterChannels()">
+  </div>
 
-        // Carrega URL salva anteriormente
-        window.onload = () => {
-            const savedUrl = localStorage.getItem('iptv_m3u_url');
-            if (savedUrl) {
-                document.getElementById('m3u-url').value = savedUrl;
-                loadM3U();
-            }
-        };
+  <div id="channel-list"></div>
 
-        async function loadM3U() {
-            const url = document.getElementById('m3u-url').value.trim();
-            if (!url) return alert("Por favor, insira um link M3U válido.");
+  <script>
+    const video = document.getElementById('video');
+    const statusMsg = document.getElementById('status-msg');
+    const channelList = document.getElementById('channel-list');
+    const searchBox = document.getElementById('search-box');
+    let allChannels = [];
+    let hls = null;
 
-            localStorage.setItem('iptv_m3u_url', url);
-            statusMsg.style.display = 'block';
-            statusMsg.innerText = "Carregando canais...";
-            document.getElementById('channel-list').innerHTML = '';
+    window.onload = () => {
+      const savedM3u = localStorage.getItem('iptv_m3u');
+      if (savedM3u) {
+        document.getElementById('m3u-url').value = savedM3u;
+        loadM3U();
+      }
+    };
 
-            try {
-                const response = await fetch(url);
-                if (!response.ok) throw new Error("Erro ao baixar a lista.");
-                const text = await response.text();
-                parseM3U(text);
-            } catch (error) {
-                statusMsg.innerText = "Erro ao carregar lista. Verifique o link ou bloqueio CORS/HTTPS.";
-                console.error(error);
-            }
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('panel-' + tab).classList.add('active');
+    }
+
+    function loadXtream() {
+      let host = document.getElementById('xt-host').value.trim().replace(/\/$/, '');
+      const user = document.getElementById('xt-user').value.trim();
+      const pass = document.getElementById('xt-pass').value.trim();
+      if (!host || !user || !pass) return alert('Preencha servidor, usuário e senha.');
+      const url = `${host}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=ts`;
+      document.getElementById('m3u-url').value = url;
+      loadM3U();
+    }
+
+    async function loadM3U() {
+      const url = document.getElementById('m3u-url').value.trim();
+      if (!url) return alert('Cole o link da lista primeiro.');
+      statusMsg.style.display = 'block';
+      statusMsg.innerText = 'Carregando canais...';
+      localStorage.setItem('iptv_m3u', url);
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Falha ao baixar lista');
+        const text = await res.text();
+        parseM3U(text);
+      } catch (e) {
+        statusMsg.innerText = 'Erro ao carregar (bloqueio HTTP/HTTPS ou link inválido).';
+      }
+    }
+
+    function parseM3U(data) {
+      const lines = data.split('\n');
+      allChannels = [];
+      let current = {};
+
+      for (let line of lines) {
+        line = line.trim();
+        if (line.startsWith('#EXTINF:')) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+          const nameParts = line.split(',');
+          current = {
+            name: nameParts[nameParts.length - 1].trim() || 'Canal sem nome',
+            logo: logoMatch ? logoMatch[1] : ''
+          };
+        } else if (line.startsWith('http')) {
+          current.url = line;
+          allChannels.push(current);
+          current = {};
         }
+      }
 
-        function parseM3U(data) {
-            const lines = data.split('\n');
-            allChannels = [];
-            let currentChannel = {};
+      if (allChannels.length === 0) {
+        statusMsg.innerText = 'Nenhum canal encontrado nessa lista.';
+        return;
+      }
 
-            for (let i = 0; i < lines.length; i++) {
-                let line = lines[i].trim();
-                if (line.startsWith('#EXTINF:')) {
-                    const nameMatch = line.split(',')[1];
-                    const logoMatch = line.match(/tvg-logo="([^"]*)"/);
-                    const groupMatch = line.match(/group-title="([^"]*)"/);
-                    
-                    currentChannel = {
-                        name: nameMatch ? nameMatch.trim() : 'Canal sem nome',
-                        logo: logoMatch ? logoMatch[1] : '',
-                        group: groupMatch ? groupMatch[1] : 'Geral'
-                    };
-                } else if (line.startsWith('http')) {
-                    currentChannel.url = line;
-                    allChannels.push(currentChannel);
-                    currentChannel = {};
-                }
-            }
+      statusMsg.innerText = `${allChannels.length} canais carregados. Toque em um abaixo.`;
+      searchBox.style.display = 'block';
+      renderChannels(allChannels.slice(0, 150));
+    }
 
-            if (allChannels.length === 0) {
-                statusMsg.innerText = "Nenhum canal encontrado nesta lista.";
-            } else {
-                statusMsg.innerText = `${allChannels.length} canais carregados. Selecione um abaixo.`;
-                renderChannels(allChannels);
-            }
-        }
+    function renderChannels(list) {
+      channelList.innerHTML = '';
+      list.forEach(ch => {
+        const div = document.createElement('div');
+        div.className = 'channel-item';
+        div.innerHTML = `
+          ${ch.logo ? `<img class="channel-logo" src="${ch.logo}" onerror="this.style.display='none'">` : ''}
+          <div class="channel-name">${ch.name}</div>
+        `;
+        div.onclick = () => playStream(ch.url, ch.name);
+        channelList.appendChild(div);
+      });
+    }
 
-        function renderChannels(channels) {
-            const list = document.getElementById('channel-list');
-            list.innerHTML = '';
-            
-            // Limita a exibição inicial a 300 canais para não travar o celular
-            channels.slice(0, 300).forEach((ch, index) => {
-                const div = document.createElement('div');
-                div.className = 'channel-item';
-                div.onclick = () => playChannel(ch.url, div);
-                
-                const logoHtml = ch.logo 
-                    ? `<img src="${ch.logo}" class="channel-logo" onerror="this.style.display='none'">` 
-                    : `<div class="channel-logo" style="display:flex;align-items:center;justify-content:center;font-weight:bold;color:#555;">TV</div>`;
+    function filterChannels() {
+      const q = searchBox.value.toLowerCase();
+      const filtered = allChannels.filter(c => c.name.toLowerCase().includes(q));
+      renderChannels(filtered.slice(0, 150));
+    }
 
-                div.innerHTML = `
-                    ${logoHtml}
-                    <div class="channel-info">
-                        <div class="channel-name">${ch.name}</div>
-                        <div class="channel-group">${ch.group}</div>
-                    </div>
-                `;
-                list.appendChild(div);
-            });
-        }
+    function playStream(url, name) {
+      statusMsg.style.display = 'block';
+      statusMsg.innerText = `Abrindo: ${name}...`;
 
-        function filterChannels() {
-            const term = document.getElementById('search').value.toLowerCase();
-            const filtered = allChannels.filter(ch => ch.name.toLowerCase().includes(term) || ch.group.toLowerCase().includes(term));
-            renderChannels(filtered);
-        }
+      if (hls) { hls.destroy(); hls = null; }
 
-        function playChannel(url, element) {
-            document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
-            element.classList.add('active');
-            statusMsg.style.display = 'none';
-
-            if (hls) {
-                hls.destroy();
-            }
-
-            if (Hls.isSupported() && url.includes('.m3u8')) {
-                hls = new Hls();
-                hls.loadSource(url);
-                hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // Suporte nativo do Safari / iOS
-                video.src = url;
-                video.play();
-            } else {
-                video.src = url;
-                video.play();
-            }
-        }
-    </script>
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url;
+        video.play().then(() => statusMsg.style.display = 'none').catch(() => {
+          statusMsg.innerText = 'Toque no Play do vídeo para iniciar.';
+        });
+      } else if (Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play();
+          statusMsg.style.display = 'none';
+        });
+      } else {
+        video.src = url;
+        video.play();
+      }
+    }
+  </script>
 </body>
 </html>
